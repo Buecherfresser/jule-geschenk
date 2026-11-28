@@ -1,0 +1,430 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#2E7D4F">
+<meta name="robots" content="noindex, nofollow">
+<title>Schnitzeljagd</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎾</text></svg>">
+<style>
+  :root {
+    --court: #2E7D4F;
+    --court-dark: #256A42;
+    --ball: #D7F205;
+    --line: rgba(255,255,255,.18);
+    --white: #ffffff;
+    --soft: rgba(255,255,255,.75);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  html, body { height: 100%; }
+  body {
+    background: var(--court);
+    color: var(--white);
+    font-family: ui-rounded, "SF Pro Rounded", "Nunito", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    overflow: hidden;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* Spielfeld-Linien als Deko */
+  .court {
+    position: fixed; inset: 0; pointer-events: none; z-index: 0;
+  }
+  .court::before {            /* Außenlinie */
+    content: ""; position: absolute;
+    inset: 18px 18px;
+    border: 2px solid var(--line);
+    border-radius: 2px;
+  }
+  .court::after {             /* Mittellinie / Netz */
+    content: ""; position: absolute;
+    left: 18px; right: 18px; top: 50%;
+    border-top: 2px solid var(--line);
+  }
+  .court .service {           /* T-Linie */
+    position: absolute; left: 50%; top: 28%; bottom: 28%;
+    border-left: 2px solid var(--line);
+  }
+  .court .service::before, .court .service::after {
+    content: ""; position: absolute; left: calc(-50vw + 46px); width: calc(100vw - 92px);
+    border-top: 2px solid var(--line);
+  }
+  .court .service::before { top: 0; }
+  .court .service::after { bottom: 0; }
+  .court .alley { position: absolute; top: 18px; bottom: 18px; left: 46px; right: 46px;
+    border-left: 2px solid var(--line); border-right: 2px solid var(--line); }
+
+  main {
+    position: relative; z-index: 1;
+    height: 100%; height: 100dvh;
+    display: flex; align-items: center; justify-content: center;
+    padding: max(48px, env(safe-area-inset-top)) 32px max(48px, env(safe-area-inset-bottom));
+  }
+
+  .screen {
+    width: 100%; max-width: 420px;
+    display: none; flex-direction: column; align-items: center; text-align: center;
+    gap: 28px;
+  }
+  .screen.active { display: flex; animation: fadeIn .5s ease both; }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
+
+  /* Tennisball */
+  .ball-wrap { height: 120px; display: flex; align-items: flex-end; justify-content: center; }
+  .ball {
+    width: 84px; height: 84px; border-radius: 50%;
+    background: radial-gradient(circle at 32% 30%, #F2FF7A 0%, var(--ball) 45%, #B6CE00 100%);
+    position: relative; overflow: hidden;
+    box-shadow: 0 10px 0 -4px rgba(0,0,0,.12);
+    animation: bounce 1.4s cubic-bezier(.5,0,.5,1) infinite;
+  }
+  .ball::before, .ball::after {
+    content: ""; position: absolute; width: 84px; height: 84px; border-radius: 50%;
+    border: 5px solid rgba(255,255,255,.92);
+  }
+  .ball::before { left: -56px; top: 0; }
+  .ball::after  { right: -56px; top: 0; }
+  @keyframes bounce {
+    0%, 100% { transform: translateY(-34px); }
+    45%      { transform: translateY(0) scale(1, 1); }
+    50%      { transform: translateY(0) scale(1.08, .9); }
+    55%      { transform: translateY(0) scale(1, 1); }
+  }
+  .shadow {
+    width: 60px; height: 10px; border-radius: 50%; background: rgba(0,0,0,.18);
+    margin-top: -2px; animation: shadow 1.4s cubic-bezier(.5,0,.5,1) infinite;
+  }
+  @keyframes shadow { 0%,100% { transform: scale(.55); opacity: .5; } 50% { transform: scale(1); opacity: 1; } }
+
+  h1 { font-size: 40px; font-weight: 800; letter-spacing: -.5px; }
+  p.lead { font-size: 21px; line-height: 1.5; color: var(--soft); font-weight: 500; }
+  p.lead strong { color: var(--ball); font-weight: 800; }
+
+  .btn {
+    appearance: none; border: 0; cursor: pointer;
+    background: var(--ball); color: #1F3D10;
+    font: inherit; font-size: 20px; font-weight: 800;
+    padding: 18px 44px; border-radius: 999px;
+    box-shadow: 0 6px 0 #A9BF00;
+    transition: transform .08s ease, box-shadow .08s ease;
+  }
+  .btn:active { transform: translateY(4px); box-shadow: 0 2px 0 #A9BF00; }
+
+  .ghost {
+    appearance: none; background: none; border: 0; cursor: pointer;
+    font: inherit; font-size: 15px; color: rgba(255,255,255,.55);
+    text-decoration: underline; text-underline-offset: 4px;
+    padding: 10px;
+  }
+
+  /* OTP-Felder */
+  .otp { display: flex; gap: 14px; justify-content: center; }
+  .otp input {
+    width: 78px; height: 92px;
+    border: 0; border-bottom: 4px solid rgba(255,255,255,.5);
+    border-radius: 18px 18px 6px 6px;
+    background: rgba(255,255,255,.1);
+    color: var(--white);
+    font: inherit; font-size: 44px; font-weight: 800; text-align: center; text-transform: uppercase;
+    caret-color: var(--ball);
+    outline: none;
+    transition: border-color .15s ease, background .15s ease;
+  }
+  .otp input:focus { border-bottom-color: var(--ball); background: rgba(255,255,255,.16); }
+  .otp input.filled { border-bottom-color: var(--ball); }
+  .otp.ok input { border-bottom-color: var(--ball); background: rgba(215,242,5,.22); }
+
+  .shake { animation: shake .45s cubic-bezier(.36,.07,.19,.97) both; }
+  @keyframes shake {
+    10%, 90% { transform: translateX(-2px); }
+    20%, 80% { transform: translateX(4px); }
+    30%, 50%, 70% { transform: translateX(-8px); }
+    40%, 60% { transform: translateX(8px); }
+  }
+
+  .msg { min-height: 28px; font-size: 18px; font-weight: 600; color: var(--ball); }
+  .hint { min-height: 24px; font-size: 16px; color: var(--soft); }
+  .hint:empty { display: none; }
+
+  /* Quiz / Tippeffekt */
+  #quiz { gap: 24px; }
+  .typed { font-size: 23px; line-height: 1.5; font-weight: 600; min-height: 1.5em; }
+  .typed .label { color: var(--ball); font-weight: 800; }
+  .cursor::after { content: "▍"; color: var(--ball); animation: blink .8s steps(1) infinite; margin-left: 2px; }
+  @keyframes blink { 50% { opacity: 0; } }
+
+  .answer {
+    width: 100%; max-width: 300px;
+    border: 0; border-bottom: 4px solid rgba(255,255,255,.5);
+    border-radius: 16px 16px 6px 6px;
+    background: rgba(255,255,255,.1);
+    color: var(--white); caret-color: var(--ball);
+    font: inherit; font-size: 30px; font-weight: 800; text-align: center;
+    padding: 16px; outline: none;
+  }
+  .answer:focus { border-bottom-color: var(--ball); background: rgba(255,255,255,.16); }
+
+  .reveal { opacity: 0; transform: translateY(8px); transition: opacity .5s ease, transform .5s ease; pointer-events: none; }
+  .reveal.show { opacity: 1; transform: none; pointer-events: auto; }
+  .gone { display: none !important; }
+
+  .final { font-size: 26px; line-height: 1.45; font-weight: 700; }
+  .final .place { display: block; margin-top: 8px; font-size: 46px; font-weight: 900; color: var(--ball); }
+  .gift { font-size: 64px; animation: wiggle 1.6s ease-in-out infinite; }
+  @keyframes wiggle { 0%,100% { transform: rotate(0); } 25% { transform: rotate(-10deg); } 75% { transform: rotate(10deg); } }
+
+  canvas#confetti { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 5; }
+
+  @media (prefers-reduced-motion: reduce) {
+    .ball, .shadow, .gift { animation: none; }
+  }
+</style>
+</head>
+<body>
+  <div class="court" aria-hidden="true"><div class="alley"></div><div class="service"></div></div>
+  <canvas id="confetti"></canvas>
+
+  <main>
+    <!-- 1. Start -->
+    <section class="screen active" id="start">
+      <div>
+        <div class="ball-wrap"><div class="ball"></div></div>
+        <div class="shadow" style="margin-inline:auto"></div>
+      </div>
+      <h1>Hey Jule! 🎄</h1>
+      <p class="lead">Im Haus sind <strong>3 Tennisbälle</strong> versteckt. Jeder hat eine Zahl und einen Buchstaben. Finde alle und setz den Code zusammen.</p>
+      <button class="btn" id="go">Los geht's</button>
+    </section>
+
+    <!-- 2. Code -->
+    <section class="screen" id="code">
+      <p class="lead">Wie lautet der Code?</p>
+      <div class="otp" id="otp">
+        <input inputmode="text" autocomplete="off" autocorrect="off" autocapitalize="characters" spellcheck="false" aria-label="Buchstabe 1">
+        <input inputmode="text" autocomplete="off" autocorrect="off" autocapitalize="characters" spellcheck="false" aria-label="Buchstabe 2">
+        <input inputmode="text" autocomplete="off" autocorrect="off" autocapitalize="characters" spellcheck="false" aria-label="Buchstabe 3">
+      </div>
+      <div class="msg" id="msg"></div>
+      <div class="hint" id="hint"></div>
+      <button class="ghost" id="hintBtn">Hinweis?</button>
+    </section>
+
+    <!-- 3. Quiz -->
+    <section class="screen" id="quiz">
+      <div class="typed" id="q"></div>
+      <form id="qForm" class="reveal" autocomplete="off" style="width:100%;display:flex;flex-direction:column;align-items:center;gap:20px">
+        <input class="answer" id="qInput" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="…" aria-label="Antwort">
+        <button class="btn" type="submit">Prüfen</button>
+      </form>
+      <div class="msg" id="qMsg"></div>
+    </section>
+
+    <!-- 4. Ziel -->
+    <section class="screen" id="done">
+      <div class="gift">🎁</div>
+      <div class="final" id="final"></div>
+    </section>
+  </main>
+
+<script>
+(() => {
+  // Lösungen leicht verschleiert, damit sie nicht sofort im Quelltext stehen
+  const dec = s => atob(s);
+  const CODE   = dec("RUlT");            // EIS
+  const ANSWER = dec("cGFkZWw=");        // padel
+  const PLACE  = dec("SW0gR3JpbGw=");    // Im Grill
+
+  const $ = id => document.getElementById(id);
+  const show = id => {
+    document.querySelectorAll(".screen").forEach(s => s.classList.remove("active"));
+    $(id).classList.add("active");
+  };
+
+  // ---------- Start ----------
+  $("go").addEventListener("click", () => {
+    show("code");
+    setTimeout(() => inputs[0].focus(), 350);
+  });
+
+  // ---------- OTP ----------
+  const otp = $("otp");
+  const inputs = [...otp.querySelectorAll("input")];
+  let locked = false;
+
+  const clean = v => (v || "").replace(/[^a-zäöü]/gi, "").toUpperCase();
+
+  inputs.forEach((el, i) => {
+    el.addEventListener("input", () => {
+      let v = clean(el.value);
+      const prev = el.dataset.prev || "";
+      if (prev && v.length === 2 && v.startsWith(prev)) v = v[1];  // Feld überschrieben
+      if (v.length > 1) {                 // eingefügt oder Autocomplete
+        spread(v, i);
+        return;
+      }
+      el.dataset.prev = v;
+      el.value = v;
+      el.classList.toggle("filled", !!v);
+      if (v && i < inputs.length - 1) inputs[i + 1].focus();
+      check();
+    });
+    el.addEventListener("keydown", e => {
+      if (e.key === "Backspace" && !el.value && i > 0) {
+        inputs[i - 1].value = "";
+        inputs[i - 1].dataset.prev = "";
+        inputs[i - 1].classList.remove("filled");
+        inputs[i - 1].focus();
+        e.preventDefault();
+      }
+      if (e.key === "ArrowLeft" && i > 0) inputs[i - 1].focus();
+      if (e.key === "ArrowRight" && i < inputs.length - 1) inputs[i + 1].focus();
+    });
+    el.addEventListener("focus", () => {
+      const firstEmpty = inputs.findIndex(x => !x.value);
+      if (firstEmpty !== -1 && firstEmpty < i) { inputs[firstEmpty].focus(); return; }
+      setTimeout(() => el.select(), 0);
+    });
+    el.addEventListener("paste", e => {
+      e.preventDefault();
+      spread(clean(e.clipboardData.getData("text")), i);
+    });
+  });
+
+  function spread(str, from) {
+    for (let k = 0; k < str.length && from + k < inputs.length; k++) {
+      inputs[from + k].value = str[k];
+      inputs[from + k].dataset.prev = str[k];
+      inputs[from + k].classList.add("filled");
+    }
+    const next = Math.min(from + str.length, inputs.length - 1);
+    inputs[next].focus();
+    check();
+  }
+
+  function check() {
+    if (locked) return;
+    const val = inputs.map(x => x.value).join("");
+    if (val.length < inputs.length) { $("msg").textContent = ""; return; }
+    if (val === CODE) {
+      locked = true;
+      $("msg").textContent = "Richtig! 🎉";
+      otp.classList.add("ok");
+      inputs.forEach(x => x.blur());
+      confetti();
+      setTimeout(startQuiz, 1800);
+    } else {
+      $("msg").textContent = "Fast! Schau nochmal auf die Bälle.";
+      otp.classList.remove("shake"); void otp.offsetWidth; otp.classList.add("shake");
+      if (navigator.vibrate) navigator.vibrate(120);
+      setTimeout(() => {
+        inputs.forEach(x => { x.value = ""; x.dataset.prev = ""; x.classList.remove("filled"); });
+        inputs[0].focus();
+      }, 500);
+    }
+  }
+
+  $("hintBtn").addEventListener("click", () => {
+    $("hint").textContent = "Tipp: Die Zahl ist die Position im Code.";
+    $("hintBtn").classList.add("gone");
+    const firstEmpty = inputs.find(x => !x.value) || inputs[0];
+    firstEmpty.focus();
+  });
+
+  // ---------- Tippeffekt ----------
+  function type(el, html, speed = 38) {
+    // html darf <span class="label">…</span> enthalten; getippt wird nur Text
+    return new Promise(resolve => {
+      const tmp = document.createElement("div"); tmp.innerHTML = html;
+      const parts = [...tmp.childNodes].map(n => ({ text: n.textContent, cls: n.nodeType === 1 ? n.className : null }));
+      el.innerHTML = ""; el.classList.add("cursor");
+      let p = 0, c = 0, node = null;
+      const tick = () => {
+        if (p >= parts.length) { el.classList.remove("cursor"); return resolve(); }
+        if (!node) {
+          node = parts[p].cls ? Object.assign(document.createElement("span"), { className: parts[p].cls }) : document.createTextNode("");
+          el.appendChild(node);
+        }
+        node.textContent += parts[p].text[c++];
+        if (c >= parts[p].text.length) { p++; c = 0; node = null; }
+        setTimeout(tick, speed);
+      };
+      tick();
+    });
+  }
+
+  // ---------- Quiz ----------
+  async function startQuiz() {
+    show("quiz");
+    await type($("q"), '<span class="label">QUIZ:</span> Es ist fast dein Lieblingssport, aber nicht ganz, es ist:');
+    $("qForm").classList.add("show");
+    setTimeout(() => $("qInput").focus(), 300);
+  }
+
+  $("qForm").addEventListener("submit", e => {
+    e.preventDefault();
+    const v = $("qInput").value.trim().toLowerCase();
+    if (!v) return;
+    if (v === ANSWER) {
+      $("qInput").blur();
+      confetti();
+      setTimeout(async () => {
+        show("done");
+        await type($("final"), 'Dein Geschenk wartet hier:');
+        const place = document.createElement("span");
+        place.className = "place"; $("final").appendChild(place);
+        await type(place, PLACE + " 🔥", 70);
+      }, 900);
+    } else {
+      $("qMsg").textContent = "Tipp: Es werden die gleichen Bälle genutzt.";
+      const f = $("qInput");
+      f.classList.remove("shake"); void f.offsetWidth; f.classList.add("shake");
+      if (navigator.vibrate) navigator.vibrate(120);
+      f.select();
+    }
+  });
+
+  // ---------- Konfetti (Gelb/Grün) ----------
+  const cv = $("confetti"), ctx = cv.getContext("2d");
+  let pieces = [], running = false;
+  const colors = ["#D7F205", "#EAFF5C", "#B6CE00", "#7BD389", "#A8E6B4", "#ffffff"];
+  function resize() { cv.width = innerWidth * devicePixelRatio; cv.height = innerHeight * devicePixelRatio; }
+  addEventListener("resize", resize); resize();
+
+  function confetti() {
+    const W = innerWidth;
+    for (let i = 0; i < 160; i++) {
+      pieces.push({
+        x: W / 2 + (Math.random() - .5) * 60,
+        y: innerHeight * .45,
+        vx: (Math.random() - .5) * 14,
+        vy: -Math.random() * 16 - 6,
+        w: 6 + Math.random() * 8, h: 8 + Math.random() * 10,
+        r: Math.random() * Math.PI, vr: (Math.random() - .5) * .3,
+        c: colors[(Math.random() * colors.length) | 0],
+        round: Math.random() < .25,
+        life: 0
+      });
+    }
+    if (!running) { running = true; requestAnimationFrame(loop); }
+  }
+  function loop() {
+    const d = devicePixelRatio;
+    ctx.setTransform(d, 0, 0, d, 0, 0);
+    ctx.clearRect(0, 0, innerWidth, innerHeight);
+    pieces.forEach(p => {
+      p.vy += .38; p.vx *= .99; p.vy *= .99;
+      p.x += p.vx; p.y += p.vy; p.r += p.vr; p.life++;
+      ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.r);
+      ctx.fillStyle = p.c;
+      if (p.round) { ctx.beginPath(); ctx.arc(0, 0, p.w / 2, 0, Math.PI * 2); ctx.fill(); }
+      else ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h * Math.abs(Math.cos(p.life * .1)));
+      ctx.restore();
+    });
+    pieces = pieces.filter(p => p.y < innerHeight + 40);
+    if (pieces.length) requestAnimationFrame(loop);
+    else { running = false; ctx.clearRect(0, 0, innerWidth, innerHeight); }
+  }
+})();
+</script>
+</body>
+</html>
