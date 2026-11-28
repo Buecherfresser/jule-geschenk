@@ -19,9 +19,9 @@ ICONS = {
       <path d="M10 26h36v10c0 10-8 18-18 18S10 46 10 36z"/>
       <path d="M46 30h4a6 6 0 0 1 0 12h-5"/>
       <path d="M22 8c-3 4 3 6 0 10M32 8c-3 4 3 6 0 10"/><path d="M6 58h44"/></svg>''',
-    "coin": '''<svg viewBox="0 0 64 64" fill="none" stroke="#000" stroke-width="3">
-      <circle cx="32" cy="32" r="28"/><circle cx="32" cy="32" r="21" stroke-dasharray="2 4"/>
-      <path d="M40 22a12 12 0 1 0 0 20M18 29h16M18 35h16"/></svg>''',
+    "battery": '''<svg viewBox="0 0 64 64" fill="none" stroke="#000" stroke-width="3" stroke-linejoin="round">
+      <rect x="6" y="20" width="46" height="24" rx="4"/><path d="M52 27h5v10h-5"/>
+      <path d="M31 24l-7 9h8l-6 9"/></svg>''',
 }
 
 CARDS = [
@@ -31,7 +31,7 @@ CARDS = [
     dict(path="mama/", name="Mama", icon="tea",
          title="For Mama", line1="Your treasure hunt starts here.",
          line2="Scan me with your phone camera."),
-    dict(path="papa/", name="Papa", icon="coin",
+    dict(path="papa/", name="Papa", icon="battery",
          title="Für Papa", line1="Hier startet deine Schnitzeljagd.",
          line2="Scan mich mit der Handykamera."),
 ]
