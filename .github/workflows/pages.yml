@@ -23,7 +23,11 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Prepare site
-        run: mkdir _site && cp index.html _site/
+        run: |
+          mkdir -p _site/mama _site/papa
+          cp index.html _site/
+          cp index.html _site/mama/
+          cp index.html _site/papa/
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:

@@ -15,7 +15,13 @@
     --line: rgba(255,255,255,.18);
     --white: #ffffff;
     --soft: rgba(255,255,255,.75);
+    --ink: #1F3D10;
+    --press: #A9BF00;
+    --glow: rgba(215,242,5,.22);
   }
+  body.mama { --court: #1E3557; --ball: #F2C14E; --ink: #3A2A05; --press: #C99A2E; --glow: rgba(242,193,78,.22); }
+  body.papa { --court: #173528; --ball: #E8B931; --ink: #3A2A05; --press: #B48A1C; --glow: rgba(232,185,49,.22); }
+  body:not(.jule) .court { display: none; }
   * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
   html, body { height: 100%; }
   body {
@@ -102,13 +108,13 @@
 
   .btn {
     appearance: none; border: 0; cursor: pointer;
-    background: var(--ball); color: #1F3D10;
+    background: var(--ball); color: var(--ink);
     font: inherit; font-size: 20px; font-weight: 800;
     padding: 18px 44px; border-radius: 999px;
-    box-shadow: 0 6px 0 #A9BF00;
+    box-shadow: 0 6px 0 var(--press);
     transition: transform .08s ease, box-shadow .08s ease;
   }
-  .btn:active { transform: translateY(4px); box-shadow: 0 2px 0 #A9BF00; }
+  .btn:active { transform: translateY(4px); box-shadow: 0 2px 0 var(--press); }
 
   .ghost {
     appearance: none; background: none; border: 0; cursor: pointer;
@@ -132,7 +138,7 @@
   }
   .otp input:focus { border-bottom-color: var(--ball); background: rgba(255,255,255,.16); }
   .otp input.filled { border-bottom-color: var(--ball); }
-  .otp.ok input { border-bottom-color: var(--ball); background: rgba(215,242,5,.22); }
+  .otp.ok input { border-bottom-color: var(--ball); background: var(--glow); }
 
   .shake { animation: shake .45s cubic-bezier(.36,.07,.19,.97) both; }
   @keyframes shake {
@@ -173,10 +179,14 @@
   .gift { font-size: 64px; animation: wiggle 1.6s ease-in-out infinite; }
   @keyframes wiggle { 0%,100% { transform: rotate(0); } 25% { transform: rotate(-10deg); } 75% { transform: rotate(10deg); } }
 
+  .emoji-ball { font-size: 80px; line-height: 1; animation: bounce 1.4s cubic-bezier(.5,0,.5,1) infinite; }
+  .final .place.long { font-size: 32px; line-height: 1.25; }
+  .final + .final { margin-top: 28px; }
+  #done { gap: 8px; }
   canvas#confetti { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 5; }
 
   @media (prefers-reduced-motion: reduce) {
-    .ball, .shadow, .gift { animation: none; }
+    .ball, .emoji-ball, .shadow, .gift { animation: none; }
   }
 </style>
 </head>
@@ -188,17 +198,17 @@
     <!-- 1. Start -->
     <section class="screen active" id="start">
       <div>
-        <div class="ball-wrap"><div class="ball"></div></div>
+        <div class="ball-wrap"><div class="ball" id="hero"></div></div>
         <div class="shadow" style="margin-inline:auto"></div>
       </div>
-      <h1>Hey Jule! 🎄</h1>
-      <p class="lead">Im Haus sind <strong>3 Tennisbälle</strong> versteckt. Jeder hat eine Zahl und einen Buchstaben. Finde alle und setz den Code zusammen.</p>
+      <h1 id="hello">Hey Jule! 🎄</h1>
+      <p class="lead" id="intro">Im Haus sind <strong>3 Tennisbälle</strong> versteckt. Jeder hat eine Zahl und einen Buchstaben. Finde alle und setz den Code zusammen.</p>
       <button class="btn" id="go">Los geht's</button>
     </section>
 
     <!-- 2. Code -->
     <section class="screen" id="code">
-      <p class="lead">Wie lautet der Code?</p>
+      <p class="lead" id="codeQ">Wie lautet der Code?</p>
       <div class="otp" id="otp">
         <input inputmode="text" autocomplete="off" autocorrect="off" autocapitalize="characters" spellcheck="false" aria-label="Buchstabe 1">
         <input inputmode="text" autocomplete="off" autocorrect="off" autocapitalize="characters" spellcheck="false" aria-label="Buchstabe 2">
@@ -214,7 +224,7 @@
       <div class="typed" id="q"></div>
       <form id="qForm" class="reveal" autocomplete="off" style="width:100%;display:flex;flex-direction:column;align-items:center;gap:20px">
         <input class="answer" id="qInput" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="…" aria-label="Antwort">
-        <button class="btn" type="submit">Prüfen</button>
+        <button class="btn" type="submit" id="check">Prüfen</button>
       </form>
       <div class="msg" id="qMsg"></div>
     </section>
@@ -222,19 +232,139 @@
     <!-- 4. Ziel -->
     <section class="screen" id="done">
       <div class="gift">🎁</div>
-      <div class="final" id="final"></div>
+      <div id="finals"></div>
     </section>
   </main>
 
 <script>
 (() => {
   // Lösungen leicht verschleiert, damit sie nicht sofort im Quelltext stehen
-  const dec = s => atob(s);
-  const CODE   = dec("RUlT");            // EIS
-  const ANSWER = dec("cGFkZWw=");        // padel
-  const PLACE  = dec("SW0gR3JpbGw=");    // Im Grill
+  const dec = s => new TextDecoder().decode(Uint8Array.from(atob(s), c => c.charCodeAt(0)));
+  const PROFILES = {
+ "jule": {
+  "lang": "de",
+  "title": "Schnitzeljagd",
+  "hero": null,
+  "code": "RUlT",
+  "answers": [
+   "cGFkZWw="
+  ],
+  "quiz": "Es ist fast dein Lieblingssport, aber nicht ganz, es ist:",
+  "quizWrong": "Tipp: Es werden die gleichen Bälle genutzt.",
+  "finals": [
+   [
+    "Dein Geschenk wartet hier:",
+    "SW0gR3JpbGwg8J+UpQ=="
+   ]
+  ],
+  "confetti": [
+   "#D7F205",
+   "#EAFF5C",
+   "#B6CE00",
+   "#7BD389",
+   "#A8E6B4",
+   "#ffffff"
+  ]
+ },
+ "mama": {
+  "lang": "en",
+  "title": "Treasure Hunt",
+  "hero": "🫖",
+  "hello": "Hey Mama! 🎄",
+  "intro": "You already found the first <strong>English Breakfast tea bag</strong> under the tree. Two more are hidden in the house. Each one has a number and a letter. Find them all and put the code together.",
+  "go": "Let's go",
+  "codeQ": "What's the code?",
+  "wrong": "Almost! Have another look at the tea bags.",
+  "hintBtn": "Need a hint?",
+  "hint": "Hint: The number is the letter's position in the code.",
+  "right": "Lovely! 🎉",
+  "check": "Check",
+  "code": "VEVB",
+  "answers": [
+   "c3BvdGxpZ2h0"
+  ],
+  "quiz": "You want to improve your English? Then you need a little …",
+  "quizWrong": "Hint: It's a magazine, and it shines a light on English. 🔦",
+  "finals": [
+   [
+    "Your gift is waiting here:",
+    "VkVSU1RFQ0sgRkVITFQ="
+   ]
+  ],
+  "confetti": [
+   "#F2C14E",
+   "#FFE08A",
+   "#E63946",
+   "#ffffff",
+   "#A8DADC"
+  ]
+ },
+ "papa": {
+  "lang": "de",
+  "title": "Schnitzeljagd",
+  "hero": "🪙",
+  "hello": "Hey Papa! 🎄",
+  "intro": "Den ersten <strong>Goldtaler</strong> hast du unterm Baum schon gefunden. Zwei weitere sind im Haus versteckt. Jeder hat eine Zahl und einen Buchstaben. Finde alle und setz den Code zusammen.",
+  "wrong": "Fast! Schau nochmal auf die Taler.",
+  "code": "REFY",
+  "answers": [
+   "d2Vic2l0ZQ==",
+   "d2Vic2VpdGU=",
+   "aG9tZXBhZ2U=",
+   "aW50ZXJuZXRzZWl0ZQ==",
+   "cHJheGlzLXdlYnNpdGU=",
+   "cHJheGlzd2Vic2l0ZQ=="
+  ],
+  "quiz": "Deine Praxis bekommt ein Upgrade, und zwar eine neue …",
+  "quizWrong": "Tipp: Man findet sie unter www. 😉",
+  "finals": [
+   [
+    "Dein Geschenk:",
+    "RWluIEd1dHNjaGVpbiBmw7xyIGRlaW5lIG5ldWUgUHJheGlzLVdlYnNpdGUg8J+Suw=="
+   ],
+   [
+    "Und zum Auspacken wartet etwas hier:",
+    "VkVSU1RFQ0sgRkVITFQ="
+   ]
+  ],
+  "confetti": [
+   "#E8B931",
+   "#FFD966",
+   "#B48A1C",
+   "#ffffff",
+   "#7BD389"
+  ]
+ }
+};
+
+  // Wer spielt? /mama/, /papa/ oder ?p=mama – sonst Jule
+  const segs = location.pathname.split("/").filter(Boolean);
+  const key = new URLSearchParams(location.search).get("p")
+    || segs.reverse().find(x => PROFILES[x]) || "jule";
+  const P = PROFILES[key] || PROFILES.jule;
+  const CODE = dec(P.code);
+  const ANSWERS = P.answers.map(a => dec(a).toLowerCase());
+  const T = {
+    wrong: "Fast! Schau nochmal auf die Bälle.",
+    hint: "Tipp: Die Zahl ist die Position im Code.",
+    right: "Richtig! 🎉",
+    ...P
+  };
 
   const $ = id => document.getElementById(id);
+  document.body.classList.add(key);
+  document.documentElement.lang = P.lang;
+  document.title = P.title;
+  document.querySelector('meta[name="theme-color"]').content = getComputedStyle(document.body).getPropertyValue("--court").trim();
+  const setText = (id, k, html) => { if (P[k]) $(id)[html ? "innerHTML" : "textContent"] = P[k]; };
+  setText("hello", "hello"); setText("intro", "intro", true); setText("go", "go");
+  setText("codeQ", "codeQ"); setText("hintBtn", "hintBtn"); setText("check", "check");
+  if (P.lang === "en") {
+    document.querySelectorAll("#otp input").forEach((x, n) => x.setAttribute("aria-label", "Letter " + (n + 1)));
+    $("qInput").setAttribute("aria-label", "Answer");
+  }
+  if (P.hero) { const h = $("hero"); h.className = "emoji-ball"; h.textContent = P.hero; }
+
   const show = id => {
     document.querySelectorAll(".screen").forEach(s => s.classList.remove("active"));
     $(id).classList.add("active");
@@ -307,13 +437,13 @@
     if (val.length < inputs.length) { $("msg").textContent = ""; return; }
     if (val === CODE) {
       locked = true;
-      $("msg").textContent = "Richtig! 🎉";
+      $("msg").textContent = T.right;
       otp.classList.add("ok");
       inputs.forEach(x => x.blur());
       confetti();
       setTimeout(startQuiz, 1800);
     } else {
-      $("msg").textContent = "Fast! Schau nochmal auf die Bälle.";
+      $("msg").textContent = T.wrong;
       otp.classList.remove("shake"); void otp.offsetWidth; otp.classList.add("shake");
       if (navigator.vibrate) navigator.vibrate(120);
       setTimeout(() => {
@@ -324,7 +454,7 @@
   }
 
   $("hintBtn").addEventListener("click", () => {
-    $("hint").textContent = "Tipp: Die Zahl ist die Position im Code.";
+    $("hint").textContent = T.hint;
     $("hintBtn").classList.add("gone");
     const firstEmpty = inputs.find(x => !x.value) || inputs[0];
     firstEmpty.focus();
@@ -355,7 +485,7 @@
   // ---------- Quiz ----------
   async function startQuiz() {
     show("quiz");
-    await type($("q"), '<span class="label">QUIZ:</span> Es ist fast dein Lieblingssport, aber nicht ganz, es ist:');
+    await type($("q"), `<span class="label">QUIZ:</span> ${P.quiz}`);
     $("qForm").classList.add("show");
     setTimeout(() => $("qInput").focus(), 300);
   }
@@ -364,18 +494,24 @@
     e.preventDefault();
     const v = $("qInput").value.trim().toLowerCase();
     if (!v) return;
-    if (v === ANSWER) {
+    if (ANSWERS.includes(v) || ANSWERS.includes(v.replace(/\s+/g, ""))) {
       $("qInput").blur();
       confetti();
       setTimeout(async () => {
         show("done");
-        await type($("final"), 'Dein Geschenk wartet hier:');
-        const place = document.createElement("span");
-        place.className = "place"; $("final").appendChild(place);
-        await type(place, PLACE + " 🔥", 70);
+        for (const [intro, place] of P.finals) {
+          const box = Object.assign(document.createElement("div"), { className: "final" });
+          $("finals").appendChild(box);
+          await type(box, intro);
+          const text = dec(place);
+          const span = Object.assign(document.createElement("span"), { className: "place" + (text.length > 16 ? " long" : "") });
+          box.appendChild(span);
+          await type(span, text, text.length > 16 ? 40 : 70);
+          await new Promise(r => setTimeout(r, 600));
+        }
       }, 900);
     } else {
-      $("qMsg").textContent = "Tipp: Es werden die gleichen Bälle genutzt.";
+      $("qMsg").textContent = P.quizWrong;
       const f = $("qInput");
       f.classList.remove("shake"); void f.offsetWidth; f.classList.add("shake");
       if (navigator.vibrate) navigator.vibrate(120);
@@ -386,7 +522,7 @@
   // ---------- Konfetti (Gelb/Grün) ----------
   const cv = $("confetti"), ctx = cv.getContext("2d");
   let pieces = [], running = false;
-  const colors = ["#D7F205", "#EAFF5C", "#B6CE00", "#7BD389", "#A8E6B4", "#ffffff"];
+  const colors = P.confetti;
   function resize() { cv.width = innerWidth * devicePixelRatio; cv.height = innerHeight * devicePixelRatio; }
   addEventListener("resize", resize); resize();
 
