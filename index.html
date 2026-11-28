@@ -124,14 +124,14 @@
   }
 
   /* OTP-Felder */
-  .otp { display: flex; gap: 14px; justify-content: center; }
+  .otp { display: flex; gap: 10px; justify-content: center; }
   .otp input {
-    width: 78px; height: 92px;
+    width: 64px; height: 84px;
     border: 0; border-bottom: 4px solid rgba(255,255,255,.5);
     border-radius: 18px 18px 6px 6px;
     background: rgba(255,255,255,.1);
     color: var(--white);
-    font: inherit; font-size: 44px; font-weight: 800; text-align: center; text-transform: uppercase;
+    font: inherit; font-size: 40px; font-weight: 800; text-align: center; text-transform: uppercase;
     caret-color: var(--ball);
     outline: none;
     transition: border-color .15s ease, background .15s ease;
@@ -202,18 +202,14 @@
         <div class="shadow" style="margin-inline:auto"></div>
       </div>
       <h1 id="hello">Hey Jule! 🎄</h1>
-      <p class="lead" id="intro">Im Haus sind <strong>3 Tennisbälle</strong> versteckt. Jeder hat eine Zahl und einen Buchstaben. Finde alle und setz den Code zusammen.</p>
+      <p class="lead" id="intro">Den ersten <strong>Tennisball</strong> hast du unterm Baum schon gefunden. Drei weitere sind im Haus versteckt. Jeder hat eine Zahl und einen Buchstaben. Finde alle und setz den Code zusammen.</p>
       <button class="btn" id="go">Los geht's</button>
     </section>
 
     <!-- 2. Code -->
     <section class="screen" id="code">
       <p class="lead" id="codeQ">Wie lautet der Code?</p>
-      <div class="otp" id="otp">
-        <input inputmode="text" autocomplete="off" autocorrect="off" autocapitalize="characters" spellcheck="false" aria-label="Buchstabe 1">
-        <input inputmode="text" autocomplete="off" autocorrect="off" autocapitalize="characters" spellcheck="false" aria-label="Buchstabe 2">
-        <input inputmode="text" autocomplete="off" autocorrect="off" autocapitalize="characters" spellcheck="false" aria-label="Buchstabe 3">
-      </div>
+      <div class="otp" id="otp"></div>
       <div class="msg" id="msg"></div>
       <div class="hint" id="hint"></div>
       <button class="ghost" id="hintBtn">Hinweis?</button>
@@ -245,7 +241,7 @@
   "lang": "de",
   "title": "Schnitzeljagd",
   "hero": null,
-  "code": "RUlT",
+  "code": "TkVUWg==",
   "answers": [
    "cGFkZWw="
   ],
@@ -271,7 +267,7 @@
   "title": "Treasure Hunt",
   "hero": "🫖",
   "hello": "Hey Mama! 🎄",
-  "intro": "You already found the first <strong>English Breakfast tea bag</strong> under the tree. Two more are hidden in the house. Each one has a number and a letter. Find them all and put the code together.",
+  "intro": "You already found the first <strong>English Breakfast tea bag</strong> under the tree. Three more are hidden in the house. Each one has a number and a letter. Find them all and put the code together.",
   "go": "Let's go",
   "codeQ": "What's the code?",
   "wrong": "Almost! Have another look at the tea bags.",
@@ -279,7 +275,7 @@
   "hint": "Hint: The number is the letter's position in the code.",
   "right": "Lovely! 🎉",
   "check": "Check",
-  "code": "VEVB",
+  "code": "TUlMSw==",
   "answers": [
    "cGVyZmVjdA=="
   ],
@@ -288,7 +284,7 @@
   "finals": [
    [
     "Your gift is waiting here:",
-    "VkVSU1RFQ0sgRkVITFQ="
+    "T24gdGhlIGJhbGNvbnkgb24gdGhlIHNlY29uZCBmbG9vciDwn4y/"
    ]
   ],
   "confetti": [
@@ -304,9 +300,9 @@
   "title": "Schnitzeljagd",
   "hero": "🪙",
   "hello": "Hey Papa! 🎄",
-  "intro": "Den ersten <strong>Goldtaler</strong> hast du unterm Baum schon gefunden. Zwei weitere sind im Haus versteckt. Jeder hat eine Zahl und einen Buchstaben. Finde alle und setz den Code zusammen.",
+  "intro": "Den ersten <strong>Goldtaler</strong> hast du unterm Baum schon gefunden. Drei weitere sind im Haus versteckt. Jeder hat eine Zahl und einen Buchstaben. Finde alle und setz den Code zusammen.",
   "wrong": "Fast! Schau nochmal auf die Taler.",
-  "code": "REFY",
+  "code": "QlVMTA==",
   "answers": [
    "d2Vic2l0ZQ==",
    "d2Vic2VpdGU=",
@@ -324,7 +320,7 @@
    ],
    [
     "Und zum Auspacken wartet etwas hier:",
-    "VkVSU1RFQ0sgRkVITFQ="
+    "SW4gZGVyIEdhcmFnZSDwn5qX"
    ]
   ],
   "confetti": [
@@ -359,6 +355,13 @@
   const setText = (id, k, html) => { if (P[k]) $(id)[html ? "innerHTML" : "textContent"] = P[k]; };
   setText("hello", "hello"); setText("intro", "intro", true); setText("go", "go");
   setText("codeQ", "codeQ"); setText("hintBtn", "hintBtn"); setText("check", "check");
+  for (let n = 1; n <= CODE.length; n++) {
+    const f = document.createElement("input");
+    Object.assign(f, { inputMode: "text", autocomplete: "off", spellcheck: false });
+    f.setAttribute("autocorrect", "off"); f.setAttribute("autocapitalize", "characters");
+    f.setAttribute("aria-label", "Buchstabe " + n);
+    $("otp").appendChild(f);
+  }
   if (P.lang === "en") {
     document.querySelectorAll("#otp input").forEach((x, n) => x.setAttribute("aria-label", "Letter " + (n + 1)));
     $("qInput").setAttribute("aria-label", "Answer");
